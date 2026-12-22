@@ -50,5 +50,19 @@ for round in 1 2 3 4 5 6; do
   together "public.lock_in('$game', 2, 1)"
   ok "$(db -c "select phase || ' ' || (revealed_word is not null) || ' ' || cardinality(revealed_imposters) from public.games where id = '$game'")" "finished true 2" "round $round: the second vote ends the game"
 done
+
+db -c "update public.games set phase = 'abandoned' where phase not in ('finished', 'abandoned')"
+for round in 7 8 9; do
+  game=$(db -c "select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-000000000001', false) is null; select public.deal('$room') ->> 'game_id'" | tail -1)
+  : > "$WORK/taps"
+  if [ "$round" = 9 ]; then
+    together "case PHONE % 3 when 0 then public.word_said('$game') when 1 then public.open_vote('$game') else public.veto_word('$game') end"
+    ok "$(grep -c '"status": "ok"' "$WORK/taps") $(db -c "select (vetoed_by is not null)::int + (ended_by is not null)::int + (phase = 'voting')::int from public.games where id = '$game'")" "1 1" "round $round: Veto, Word said and Open the vote at once, only the first counts"
+  else
+    together "public.veto_word('$game')"
+    ok "$(grep -c '"next"' "$WORK/taps") $(db -c "select count(*) filter (where vetoed_by is not null and id = '$game') || ' ' || count(*) filter (where phase = 'clues') from public.games")" "1 1 1" "round $round: everyone vetoes at once, one new game is dealt"
+    db -c "update public.games set phase = 'abandoned' where phase = 'clues'"
+  fi
+done
 if grep -q ERROR "$WORK/taps"; then echo "FAIL: errors"; grep ERROR "$WORK/taps" | sort | uniq -c; fails=1; fi
 exit $fails

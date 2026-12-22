@@ -27,7 +27,7 @@ Design decisions from the interview on 2026-12-20. The game rules themselves are
 ## Word lists
 
 - Every room has one inside-joke list of its own.
-- Shared lists (Films, TV, Music, Celebrities, Games, and so on) are open to every room. They start with a built-in set of global hits for people born in the early 2000s, so nothing older than that.
+- Shared lists (Films, TV, Music, Celebrities, Games, and so on) are open to every room. They start with a built-in set of global hits for people born in the early 2000s, so nothing older than that. Those starter words live only in the database, not in this public repository, where players could read them.
 - Anyone can add a word to their room's list or to a shared list. Only the admin can create a new shared list.
 - Adding is blind: once a word is in, only the admin can see it. If you add a duplicate, the app tells you.
 - Each room ticks the lists it uses (its own plus any shared ones) in its settings. Anyone can change that between games.
@@ -37,6 +37,12 @@ Design decisions from the interview on 2026-12-20. The game rules themselves are
 
 1. **Deal.** The app picks an unplayed secret from the room's lists and scratches it off. It also picks the imposters (1 for up to 11 players, 2 from 12) and a random first player.
 2. **Your card.** Press and hold to see your secret, or "You're the imposter"; let go and it hides. Peek again any time. All cards look the same from across the room.
+   - **Veto.** Under every card is "Don't know it? Veto the word". It asks you to confirm, then deals again for everyone: new secret, new imposters, new first player. It works until the vote opens.
+   - Every other phone hides its card and says who vetoed ("Priya vetoed the word"), with a button to see the new card.
+   - The imposter's phone has the same button, so the screens look alike. If they confirm, only their own phone says there's nothing to veto.
+   - The vetoed word is scratched off for that room, and the app never shows it to the imposter.
+   - If two people veto at once, only the first counts, so the new word isn't thrown out by accident.
+   - If the lists have run out, or fewer than 3 players are left, everyone goes back to the lobby instead.
 3. **Clue laps.** Every phone shows who starts ("Sam starts. Clockwise, 2 laps."). The clues themselves are said out loud.
 4. **Word said.** If someone says the secret as their clue, anyone taps Word said and confirms, and the imposters win.
 5. **Debate and vote.** After the laps, anyone opens the vote. Everyone taps a suspect on their phone. Picks show live on every screen and can change as the debate goes, until you tap **Lock it in**.
@@ -57,6 +63,7 @@ For someone who wants to be involved without playing.
   - If not, it's added to the room's own list, already marked as played.
 - The app still picks the imposters and the first player.
 - The game master sees only the word, with a toggle to also see the imposters.
+- If a player vetoes the word, the game master is told who and types another. Everyone else waits. The game master can't veto their own word.
 - Otherwise the game runs exactly like a normal one, and the game master just watches.
 
 ## Room settings
@@ -69,6 +76,7 @@ For someone who wants to be involved without playing.
 - Someone volunteers as game master from the lobby and stays game master until they switch back to playing.
 - The game master doesn't vote and doesn't count towards the 12 players needed for 2 imposters.
 - You can't vote for yourself.
+- There's no limit on vetoes. A vetoed deal doesn't count as a game, and anyone who joined the lobby since is dealt into the new one.
 - A phone that's in the game being played can't switch to another name until the game ends, so nobody can peek at a friend's card.
 - The word counts in room settings don't move during a game, so they can't hint at the category.
 - When a room has played every word in its lists, the app says so and offers to put the played words back in.
@@ -77,7 +85,7 @@ For someone who wants to be involved without playing.
 
 ## Left out
 
-Scoring, timers, a skip-word button, turn tracking and typed clues.
+Scoring, timers, turn tracking and typed clues.
 
 ## How it's built
 

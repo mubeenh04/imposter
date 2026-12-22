@@ -17,7 +17,12 @@ Written up 2026-12-20.
 - Pop culture (films, celebrities, brands, songs, games) and our own inside jokes.
 - Inside jokes live in one shared list that anyone in the group can add to.
 - Multi-word names like "Taylor Swift" are fine.
-- If you don't know the secret, you bluff. No skipping, no redeal.
+
+## Vetoing a word
+
+- If you see the secret and don't know the reference, you can veto it, any time before the vote opens.
+- Everyone is told who vetoed. The round starts again with a new secret, and the imposters and the first player are picked again from scratch. The same person can be the imposter again.
+- An imposter can't veto, because they have no word.
 
 ## Clue laps
 

@@ -445,6 +445,120 @@ begin
   perform t.as(1, format('public.abandon_game(%L)', t.id('game')));
 end $$;
 
+-- ================================================================ vetoing a word
+create function t.veto(n int) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin
+  r := t.as(n, format('public.veto_word(%L)', t.id('game')));
+  if r #>> '{next,status}' = 'ok' then
+    perform t.keep('vetoed', t.id('game'));
+    perform t.keep('game', (r #>> '{next,game_id}')::uuid);
+  end if;
+  return r;
+end $$;
+do $$
+declare
+  r jsonb; g public.games; n int; crew int; films uuid := (select id from public.word_lists where name = 'Films' and room_id is null);
+  room uuid := t.id('room'); before uuid; seen text; left_before int; left_after int; chi float; c text;
+begin
+  insert into public.words (list_id, text) select films, 'Veto ' || i from generate_series(1, 40) i;
+  perform t.as(1, format('public.set_room_lists(%L, array[%L]::uuid[])', room, films));
+  for n in 1..7 loop perform t.as(n, format('public.join_lobby(%L)', room)); end loop;
+  perform t.as(8, format('public.leave_lobby(%L)', room));
+
+  perform t.deal(1);
+  before := t.id('game'); left_before := (t.as(1, format('public.list_counts(%L)', room)) ->> 'left')::int;
+  -- the imposter, someone watching, a stranger and a signed-out phone
+  r := t.as(t.phone_of((t.imps())[1]), format('public.veto_word(%L)', before));
+  perform t.ok(r = '{"status": "no_word"}', 'the imposter has no word to veto');
+  perform t.ok(t.as(8, format('public.veto_word(%L)', before)) ->> 'code' = '42501', 'someone who is not playing cannot veto');
+  perform t.ok(t.as(30, format('public.veto_word(%L)', before)) ->> 'code' = '42501', 'someone from another room cannot veto');
+  perform t.ok(t.as(0, format('public.veto_word(%L)', before)) ->> 'code' = '42501', 'a signed-out phone cannot veto');
+  perform t.ok((select phase = 'clues' and vetoed_by is null from public.games where id = before), 'a refused veto changes nothing');
+
+  perform t.as(8, format('public.join_lobby(%L)', room));  -- arrives after the deal
+  crew := (t.crew())[2];
+  r := t.veto(crew);
+  perform t.ok(r ->> 'status' = 'ok' and r #>> '{next,status}' = 'ok' and t.id('game') <> before, 'a crew member can veto, and a new game is dealt at once');
+  select * into g from public.games where id = before;
+  perform t.ok(g.phase = 'abandoned' and g.vetoed_by = t.m(crew) and g.finished_at is not null, 'the vetoed game is dropped and says who vetoed it');
+  perform t.ok(g.revealed_word is null and g.revealed_imposters is null and g.ended_by is null, 'a veto reveals neither the word nor the imposter');
+  g := t.g();
+  perform t.ok(g.phase = 'clues' and g.vetoed_by is null and g.starter_id is not null, 'the new game is ready to play');
+  perform t.ok((select a.word_id <> b.word_id from public.game_secrets a, public.game_secrets b where a.game_id = before and b.game_id = g.id), 'the new game has a new word');
+  perform t.ok((select count(*) = 2 from public.played_words where room_id = room and game_id in (before, g.id)), 'the vetoed word stays scratched off');
+  perform t.ok((select count(*) = 8 from public.game_players where game_id = g.id), 'someone who joined the lobby in the meantime is dealt in');
+  left_after := (t.as(1, format('public.list_counts(%L)', room)) ->> 'left')::int;
+  perform t.ok(left_after = left_before - 1, 'the word count drops for the vetoed word only, never the one being played');
+  perform t.ok(t.as((t.crew())[1], format('public.my_card(%L)', g.id)) ->> 'word' = (select secret_text from public.game_secrets where game_id = g.id), 'the crew see the new word');
+  perform t.ok(t.as(t.phone_of((t.imps())[1]), format('public.my_card(%L)', g.id)) = '{"role": "imposter"}', 'the new imposter sees nothing');
+  -- what the other phones read to show the notice
+  c := t.as(3, format('to_jsonb((select vetoed_by from public.games where id = %L))', before)) #>> '{}';
+  perform t.ok(c = t.m(crew)::text, 'every phone in the room can read who vetoed');
+  c := t.as(30, format('to_jsonb((select count(*) from public.games where id = %L))', before)) #>> '{}';
+  perform t.ok(c = '0', 'phones in other rooms cannot');
+
+  -- a late tap for the old word must not touch the new one
+  before := t.id('game'); n := (t.crew())[1];
+  r := t.as(n, format('public.veto_word(%L)', t.id('vetoed')));
+  perform t.ok(r ->> 'status' = 'moved_on' and (t.g()).phase = 'clues', 'a second veto of the same word does nothing to the new one');
+  r := t.as(n, format('public.word_said(%L)', t.id('vetoed')));
+  perform t.ok(r ->> 'status' = 'moved_on' and (t.g()).phase = 'clues', 'Word said for the old word does not end the new game');
+  r := t.veto(n);
+  perform t.ok(r #>> '{next,status}' = 'ok', 'the new word can be vetoed too');
+
+  perform t.open();
+  r := t.veto((t.crew())[1]);
+  perform t.ok(r ->> 'status' = 'moved_on' and (t.g()).phase = 'voting', 'once the vote is open it is too late to veto');
+  perform t.as(1, format('public.abandon_game(%L)', t.id('game')));
+  perform t.ok((t.g()).vetoed_by is null, 'an abandoned game is not a vetoed one');
+
+  -- with a game master
+  perform t.as(8, format('public.become_game_master(%L)', room));
+  perform t.deal(1);
+  r := t.as(1, format('public.veto_word(%L)', t.id('game')));
+  perform t.ok(r ->> 'status' = 'moved_on', 'nothing to veto while the game master is typing');
+  perform t.as(8, format('public.set_secret(%L, %L)', t.id('game'), 'Obscure thing'));
+  perform t.ok(t.as(8, format('public.veto_word(%L)', t.id('game'))) ->> 'code' = '42501', 'the game master cannot veto their own word');
+  r := t.veto((t.crew())[1]); g := t.g();
+  perform t.ok(r #>> '{next,status}' = 'ok' and g.phase = 'awaiting_word' and g.game_master_id = t.m(8), 'after a veto the game master types a new word');
+  perform t.ok(t.as(1, format('public.my_card(%L)', g.id)) = '{"role": "waiting"}', 'and everyone else waits for it');
+  perform t.as(8, format('public.set_secret(%L, %L)', g.id, 'Veto 1'));
+  perform t.ok((t.g()).phase = 'clues', 'then the game goes on');
+  perform t.as(1, format('public.abandon_game(%L)', g.id));
+  perform t.as(8, format('public.stop_game_master(%L)', room));
+
+  -- when a new game can't be dealt
+  perform t.deal(1); before := t.id('game'); crew := (t.crew())[1];
+  for n in 1..8 loop if n not in (crew, t.phone_of((t.imps())[1])) then perform t.as(n, format('public.leave_lobby(%L)', room)); end if; end loop;
+  r := t.veto(crew);
+  perform t.ok(r ->> 'status' = 'ok' and r #>> '{next,status}' = 'not_enough_players', 'if too few are left, the veto still counts and there is no new game');
+  select * into g from public.games where id = before;
+  perform t.ok(g.phase = 'abandoned' and g.vetoed_by = t.m(crew) and private.live_game(room) is null, 'and everyone is back in the lobby');
+  for n in 1..8 loop perform t.as(n, format('public.join_lobby(%L)', room)); end loop;
+  delete from public.played_words where room_id = room;
+  insert into public.played_words (room_id, word_id) select room, id from public.words where list_id = films order by text offset 1;
+  perform t.deal(1); before := t.id('game');
+  r := t.veto((t.crew())[1]);
+  perform t.ok(r ->> 'status' = 'ok' and r #>> '{next,status}' = 'out_of_words' and private.live_game(room) is null, 'vetoing the last word says the lists have run out');
+
+  -- the new deal is a fresh draw: same odds for everyone, whoever was the imposter before
+  delete from public.played_words where room_id = room;
+  perform t.deal(1);
+  create temp table redeal (old_imp uuid, new_imp uuid, vetoer uuid);
+  for n in 1..1200 loop
+    before := (t.imps())[1]; crew := (t.crew())[1 + n % 7];
+    perform t.veto(crew);
+    insert into redeal values (before, (t.imps())[1], t.m(crew));
+    delete from public.played_words where room_id = room and game_id is distinct from t.id('game');
+  end loop;
+  select sum((x.c - 150.0) ^ 2 / 150) into chi from (select count(*) c from redeal group by new_imp) x;
+  perform t.ok(chi < 29.9, 'after a veto everyone is equally likely to be the imposter');
+  perform t.ok((select avg((old_imp = new_imp)::int) between 0.08 and 0.17 from redeal), 'including the imposter from before the veto');
+  perform t.ok((select avg((vetoer = new_imp)::int) between 0.08 and 0.17 from redeal), 'and the person who vetoed');
+  perform t.as(1, format('public.abandon_game(%L)', t.id('game')));
+end $$;
+
 -- ================================================================ is it fair?
 do $$
 declare n int; i int; chi_imp float; chi_start float; first_row float; same float; deals int := 2000;
