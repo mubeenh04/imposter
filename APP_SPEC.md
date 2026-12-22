@@ -78,6 +78,11 @@ For someone who wants to be involved without playing.
 - You can't vote for yourself.
 - There's no limit on vetoes. A vetoed deal doesn't count as a game, and anyone who joined the lobby since is dealt into the new one.
 - A phone that's in the game being played can't switch to another name until the game ends, so nobody can peek at a friend's card.
+- Tapping a name another phone is using tonight asks "is that you?" first. The other phone is then asked who it is.
+- Anyone can stop a game that's stuck, from the bottom of the screen. It asks first, and the game ends with no result.
+- Someone who arrives mid-game waits in the lobby and is dealt into the next one.
+- If a phone loses signal it says so and keeps trying. Reloading, or coming back later, returns you to the same place in the game.
+- On the admin page, removing a word can be undone for a few seconds. Deleting a room or removing a name asks first.
 - The word counts in room settings don't move during a game, so they can't hint at the category.
 - When a room has played every word in its lists, the app says so and offers to put the played words back in.
 - Duplicates are checked against the list you're adding to and the shared lists.
@@ -89,7 +94,7 @@ Scoring, timers, turn tracking and typed clues.
 
 ## How it's built
 
-- The website is a small, plain front end, hosted free on GitHub Pages. That needs a public GitHub repository; the code holds no secrets, and the room lists live in the database.
+- The website is a small, plain front end in the `docs` folder, hosted free on GitHub Pages. That needs a public GitHub repository; the code holds no secrets, and the room lists live in the database.
 - Supabase (free plan) is the backend: the database, live updates between phones, and Google sign-in for the admin.
 - Cards are dealt on the server, and each phone only ever receives its own card, so nobody can dig the imposters out of the page.
 - Supabase's free plan can pause a project after a week without use, so a small weekly scheduled ping keeps it awake.
