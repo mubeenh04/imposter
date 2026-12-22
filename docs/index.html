@@ -17,6 +17,16 @@
 <meta name="apple-mobile-web-app-title" content="Imposter">
 <link rel="preload" href="fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script>
+  // If one of the app's files doesn't arrive, load the page once more. If that fails too, say so.
+  function notLoaded() {
+    var last = 0;
+    try { last = Number(sessionStorage.getItem('imposter-reload')); sessionStorage.setItem('imposter-reload', Date.now()); } catch (e) { last = Date.now(); }
+    if (Date.now() - last > 30000) return location.reload();
+    document.getElementById('app').innerHTML = '<main class="screen"><h1 style="margin-top:90px">That didn\'t load</h1><p class="lead">Check your connection, then try again.</p><div class="foot"><button type="button" class="btn red" onclick="location.reload()">Try again</button></div></main>';
+  }
+  addEventListener('error', function (e) { if (e.target.tagName === 'SCRIPT') notLoaded(); }, true);
+</script>
 <script src="lib/supabase.js" defer></script>
 <script src="js/main.js" type="module"></script>
 </head>
