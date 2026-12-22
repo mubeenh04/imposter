@@ -1,6 +1,7 @@
 // What this phone knows about the room, how it stays up to date, and what each button does.
 // The screens only draw what's in `s`. The rules live in the database functions.
 import { db, call, read, signIn, signedInAlready } from './api.js';
+import { capital } from './helpers.js';
 
 export const s = {
   splash: true,
@@ -351,7 +352,7 @@ export function tickList(id) {      // ticks show at once; the saves go one afte
 }
 export const addWord = (f) => act('word', async () => {
   const list = s.counts.lists.find((l) => l.list_id === f.list);
-  const r = await call('add_word', { p_room: s.room.id, p_list: f.list, p_text: f.draft });
+  const r = await call('add_word', { p_room: s.room.id, p_list: f.list, p_text: capital(f.draft) });
   f.note = { status: r.status, list: r.list || list.name };
   if (r.status === 'added') { f.draft = ''; remember('added', JSON.stringify({ at: Date.now(), n: addedTonight() + 1 })); }
 });
@@ -386,7 +387,7 @@ export const openVote = () => act('open', async () => { await gameCall('open_vot
 
 export const checkSecret = (text) => gameCall('check_secret', { p_text: text });
 export const setSecret = (text) => act('secret', async () => {
-  const r = await gameCall('set_secret', { p_text: text });
+  const r = await gameCall('set_secret', { p_text: capital(text) });
   if (r.status === 'empty') return toast('It needs at least one letter or number.');
   await refresh('game');
 });

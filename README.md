@@ -17,7 +17,7 @@ Edit a file on GitHub and commit to `main`. The site updates by itself within a 
 | --- | --- |
 | The words on a screen | `docs/js/screens/`: one file per screen, such as `lobby.js` or `card.js` |
 | Colours | The list at the top of `docs/style.css` |
-| Starter words | The admin page, not this repository. The words are kept out of here so players can't read them. |
+| Words on any list | The admin page, not this repository. The words are kept out of here so players can't read them. |
 
 Only change the text between tags or quotes. Leave anything that looks like `${...}` as it is.
 

@@ -559,6 +559,49 @@ begin
   perform t.as(1, format('public.abandon_game(%L)', t.id('game')));
 end $$;
 
+-- ================================================================ copies of played words
+do $$
+declare
+  v_room uuid := t.id('room'); v_other uuid; v_mine uuid; v_theirs uuid; v_one uuid; v_two uuid; v_word uuid; v_copy uuid;
+  v_game uuid;
+begin
+  insert into public.rooms (name, code) values ('Copies elsewhere', 'copieselsewhere') returning id into v_other;
+  insert into public.word_lists (name) values ('Copies one') returning id into v_one;
+  insert into public.word_lists (name) values ('Copies two') returning id into v_two;
+  select id into v_mine from public.word_lists where room_id = v_room limit 1;
+  select id into v_theirs from public.word_lists where room_id = v_other limit 1;
+  if v_theirs is null then insert into public.word_lists (room_id, name) values (v_other, 'Inside jokes') returning id into v_theirs; end if;
+  select id into v_game from public.games where room_id = v_room order by created_at desc limit 1;
+
+  insert into public.words (list_id, text) values (v_one, 'Copied Wörd') returning id into v_word;
+  perform t.ok(not exists (select 1 from public.played_words where word_id = v_word), 'a new word starts unplayed');
+  insert into public.played_words (room_id, word_id, game_id) values (v_room, v_word, v_game);
+
+  insert into public.words (list_id, text) values (v_two, 'copied word') returning id into v_copy;
+  perform t.ok((select array_agg(room_id) = array[v_room] from public.played_words where word_id = v_copy), 'a copy on a shared list counts as played in the room that played it, and only there');
+  perform t.ok((select game_id is not distinct from v_game from public.played_words where word_id = v_copy), 'with the same game against it');
+  insert into public.words (list_id, text) values (v_mine, 'Copied word') returning id into v_copy;
+  perform t.ok(exists (select 1 from public.played_words where word_id = v_copy and room_id = v_room), 'so does a copy on that room''s own list');
+  insert into public.words (list_id, text) values (v_theirs, 'Copied word') returning id into v_copy;
+  perform t.ok(not exists (select 1 from public.played_words where word_id = v_copy), 'a copy on another room''s list is fresh there');
+
+  delete from public.words where list_id = v_theirs;
+  update public.words set list_id = v_theirs where id = v_word;
+  perform t.ok((select array_agg(room_id) = array[v_room] from public.played_words where word_id = v_word), 'a moved word keeps its history and is fresh in the new room');
+  insert into public.played_words (room_id, word_id) values (v_other, v_word);
+  delete from public.words where list_id = v_two;
+  update public.words set list_id = v_two where id = v_word;
+  perform t.ok((select count(*) = 2 from public.played_words where word_id = v_word), 'moving on to a shared list keeps both rooms'' history');
+
+  insert into public.words (list_id, text) values (v_one, 'Copyed') returning id into v_copy;
+  update public.words set text = 'Copied word' where id = v_copy;
+  perform t.ok((select count(*) = 2 from public.played_words where word_id = v_copy), 'fixing a typo into a played word marks it too');
+
+  delete from public.word_lists where id in (v_one, v_two);
+  delete from public.rooms where id = v_other;
+  delete from public.words where list_id = v_mine and normalized = private.normalize_word('Copied word');
+end $$;
+
 -- ================================================================ is it fair?
 do $$
 declare n int; i int; chi_imp float; chi_start float; first_row float; same float; deals int := 2000;

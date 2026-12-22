@@ -9,6 +9,8 @@ export const icons = {
   tick: icon(20, 2.4, svg`<path d="M4.5 10.5l3.5 3.5 7.5-8"/>`),
   box: icon(14, 2.4, svg`<path stroke="#111114" d="M3 7.5l2.6 2.6L11 4.5"/>`),
   cross: icon(16, 2, svg`<path d="M3 3l10 10M13 3L3 13"/>`),
+  add: icon(18, 2.2, svg`<path d="M9 3.5v11M3.5 9h11"/>`),
+  search: icon(18, 1.8, svg`<circle cx="8" cy="8" r="5"/><path d="M12 12l3.5 3.5"/>`),
   pencil: icon(18, 1.8, svg`<path d="M12.5 3.5l2 2L6 14H4v-2z"/>`),
   bin: icon(18, 1.8, svg`<path d="M3.5 5h11M7 5V3.5h4V5M5 5l.8 9.5h6.4L13 5"/>`),
   plus: icon(16, 2, svg`<path d="M8 2v12M2 8h12"/>`),
@@ -21,6 +23,9 @@ export const icons = {
 
 // Codes ignore capitals, spaces, accents and emoji.
 export const cleanCode = (text) => String(text).normalize('NFD').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 40);
+
+// "karaoke night" goes in as "Karaoke night". Spellings like iPhone and eBay stay as typed.
+export const capital = (text) => { const t = text.trim(); return /^\S*\p{Lu}/u.test(t) ? t : t.replace(/^[^\p{L}\p{N}]*\p{Ll}/u, (start) => start.toUpperCase()); };
 
 export const submit = (fn) => (e) => { e.preventDefault(); fn(); };
 export const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;

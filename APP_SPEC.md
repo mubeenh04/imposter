@@ -22,7 +22,7 @@ Design decisions from the interview on 2026-12-20. The game rules themselves are
 - Tapping your name puts you in tonight's lobby, and you stay in across games until you leave. People only get into the lobby from their own phone. Anyone can take out someone who has gone home.
 - After 12 hours with no activity the lobby empties itself, and a half-played game is marked abandoned. Names, words and history stay.
 - There's no host: anyone can tap any game button (Deal, open the vote, Word said, Play again).
-- The admin is you, signed in with Google. Only the admin can delete rooms, change a room's code, or see the word lists and fix or remove words.
+- The admin is you, signed in with Google. Only the admin can delete rooms, change a room's code, or see the word lists and add, fix, move, copy or remove words.
 
 ## Word lists
 
@@ -30,8 +30,10 @@ Design decisions from the interview on 2026-12-20. The game rules themselves are
 - Shared lists (Films, TV, Music, Celebrities, Games, and so on) are open to every room. They start with a built-in set of global hits for people born in the early 2000s, so nothing older than that. Those starter words live only in the database, not in this public repository, where players could read them.
 - Anyone can add a word to their room's list or to a shared list. Only the admin can create a new shared list.
 - Adding is blind: once a word is in, only the admin can see it. If you add a duplicate, the app tells you.
+- The first letter of an added word is made a capital, so "karaoke night" goes in as "Karaoke night". Spellings like iPhone stay as typed, and so does anything the admin edits.
+- The admin can add words to any list from the admin page, one or many at a time, and move or copy words between any two lists, including from one room's inside jokes to another's.
 - Each room ticks the lists it uses (its own plus any shared ones) in its settings. Anyone can change that between games.
-- A played word is scratched off for that room only; other rooms can still get it.
+- A played word is scratched off for that room only; other rooms can still get it. A copy of that word on another list counts as played there too, so it can't come up twice in the same room.
 
 ## How a game runs
 
@@ -82,7 +84,7 @@ For someone who wants to be involved without playing.
 - Anyone can stop a game that's stuck, from the bottom of the screen. It asks first, and the game ends with no result.
 - Someone who arrives mid-game waits in the lobby and is dealt into the next one.
 - If a phone loses signal it says so and keeps trying. Reloading, or coming back later, returns you to the same place in the game.
-- On the admin page, removing a word can be undone for a few seconds. Deleting a room or removing a name asks first.
+- On the admin page, removing, moving or copying words can be undone for a few seconds. A word that's already on the list you're moving or copying to isn't added twice. Deleting a room or removing a name asks first.
 - The word counts in room settings don't move during a game, so they can't hint at the category.
 - When a room has played every word in its lists, the app says so and offers to put the played words back in.
 - Duplicates are checked against the list you're adding to and the shared lists.
