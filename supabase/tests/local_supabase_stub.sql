@@ -1,7 +1,10 @@
 -- Minimal stand-in for what a fresh Supabase project already has.
-create role anon nologin;
-create role authenticated nologin;
-create role service_role nologin bypassrls;
+do $$ begin
+  create role anon nologin;
+  create role authenticated nologin;
+  create role service_role nologin bypassrls;
+exception when duplicate_object then null;  -- already there from the other test's database
+end $$;
 
 create schema auth;
 create table auth.users (id uuid primary key, email text, is_anonymous boolean not null default true);

@@ -42,9 +42,10 @@ Design decisions from the interview on 2026-12-20. The game rules themselves are
 5. **Debate and vote.** After the laps, anyone opens the vote. Everyone taps a suspect on their phone. Picks show live on every screen and can change as the debate goes, until you tap **Lock it in**.
    - When everyone has locked in, most votes is out. A tie means a revote between the tied players, again until it breaks.
    - With 2 imposters a second vote follows straight away, and the first person voted out can't be picked again.
+   - If someone has left, anyone can mark them away so the vote can finish. Picking a name undoes it if they're back.
    - No roles show until all the votes are done.
 6. **Result.** One screen: the imposters, who was caught, the secret, who won, and who voted for whom.
-   - With the steal on and an imposter caught, the secret stays hidden at first. Each caught imposter says a guess out loud, and a crew member taps Right or Wrong. Then the full result.
+   - With the steal on and an imposter caught, the secret stays hidden at first. Each caught imposter says a guess out loud, and a crew member taps Right or Wrong. One right guess is enough. A wrong tap can be undone until the next deal. Then the full result.
 7. **Play again** deals a new game to everyone still in the lobby.
 
 ## Game master mode
@@ -68,6 +69,8 @@ For someone who wants to be involved without playing.
 - Someone volunteers as game master from the lobby and stays game master until they switch back to playing.
 - The game master doesn't vote and doesn't count towards the 12 players needed for 2 imposters.
 - You can't vote for yourself.
+- A phone that's in the game being played can't switch to another name until the game ends, so nobody can peek at a friend's card.
+- The word counts in room settings don't move during a game, so they can't hint at the category.
 - When a room has played every word in its lists, the app says so and offers to put the played words back in.
 - Duplicates are checked against the list you're adding to and the shared lists.
 - Because adding is blind, a typo in a word can only be fixed by the admin.
