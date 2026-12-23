@@ -65,8 +65,9 @@ For someone who wants to be involved without playing.
   - If not, it's added to the room's own list, already marked as played.
 - The app still picks the imposters and the first player.
 - The game master sees only the word, with a toggle to also see the imposters.
+- The game master votes like everyone else, but nobody can vote for them. Turning on the toggle costs them their vote in that game, because they'd know the answer. A vote they've already locked in still counts.
 - If a player vetoes the word, the game master is told who and types another. Everyone else waits. The game master can't veto their own word.
-- Otherwise the game runs exactly like a normal one, and the game master just watches.
+- Otherwise the game runs exactly like a normal one. The game master gives no clues.
 
 ## Room settings
 
@@ -76,7 +77,7 @@ For someone who wants to be involved without playing.
 ## Defaults I chose (not discussed)
 
 - Someone volunteers as game master from the lobby and stays game master until they switch back to playing.
-- The game master doesn't vote and doesn't count towards the 12 players needed for 2 imposters.
+- The game master doesn't count towards the 12 players needed for 2 imposters.
 - You can't vote for yourself.
 - There's no limit on vetoes. A vetoed deal doesn't count as a game, and anyone who joined the lobby since is dealt into the new one.
 - A phone that's in the game being played can't switch to another name until the game ends, so nobody can peek at a friend's card.

@@ -27,8 +27,8 @@ export function lobby() {
     </div>
     <div class="panel switchrow" style="margin-top:22px">
       ${gm && gm.id !== s.me
-        ? html`<div><b>${gm.display_name} is the game master</b><p class="note">They type the secret, then just watch.</p></div>`
-        : html`<div><b>Be the game master</b><p class="note">Type the secret, then just watch. You won't play.</p></div>${toggle('Be the game master', !!gm, setGameMaster, live)}`}
+        ? html`<div><b>${gm.display_name} is the game master</b><p class="note">They type the secret and vote. Nobody can vote for them.</p></div>`
+        : html`<div><b>${gm ? "You're the game master" : 'Be the game master'}</b><p class="note">${gm ? "You type the secret and vote, and nobody can vote for you. Turn this off to play." : "Type the secret and vote, but don't get a card. Nobody can vote for you."}</p></div>${toggle('Be the game master', !!gm, setGameMaster, live)}`}
     </div>
     <div class="two" style="margin-top:14px">
       <a class="btn line small" href=${`#${s.room.code}/add`}>${icons.plus}Add a word</a>

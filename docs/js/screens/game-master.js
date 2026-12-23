@@ -1,4 +1,4 @@
-import { s, update, game, playersOf, ballot, nameOf, vetoBefore, checkSecret, setSecret, stopGame, openVote, seeEverything } from '../game.js';
+import { s, update, game, playersOf, votersOf, ballot, nameOf, vetoBefore, checkSecret, setSecret, stopGame, openVote, seeEverything } from '../game.js';
 import { html, nothing, icons, button, toggle, typing, submit, joinNames } from '../ui.js';
 import { gameLine, whoStarts, ask } from './card.js';
 import { voteCount } from './vote.js';
@@ -43,16 +43,16 @@ export function gmSecret() {
     </div>
     <div class="foot">
       ${ready ? button('red deal', 'Deal', go, 'secret') : html`<div class="btn off">Type the secret to deal</div>`}
-      <p class="fine">You won't get a card or a vote. Switch back to playing from the lobby.</p>
+      <p class="fine">You won't get a card, but you'll vote with everyone else.</p>
     </div>
   </main>`;
 }
 
 export function gmWatch() {
-  const g = game(), c = s.card, players = playersOf(g), votes = ballot(g), voting = g.phase === 'voting';
+  const g = game(), c = s.card, players = playersOf(g), votes = ballot(g), voters = votersOf(g, votes), voting = g.phase === 'voting';
   const bad = c?.imposters ?? [], locked = votes.filter((v) => v.locked_at);
   const names = joinNames(players.filter((p) => bad.includes(p.id)).map((p) => p.name));
-  const tally = players.map((p) => ({ p, n: voteCount(votes, p.id), from: players.filter((x) => votes.some((v) => v.voter_id === x.id && v.target_id === p.id)) })).filter((x) => x.n).sort((a, b) => b.n - a.n);
+  const tally = players.map((p) => ({ p, n: voteCount(votes, p.id), from: voters.filter((x) => votes.some((v) => v.voter_id === x.id && v.target_id === p.id)) })).filter((x) => x.n).sort((a, b) => b.n - a.n);
   const out = players.find((p) => p.voted_out_in !== null);
   return html`
   <main class="screen">
@@ -63,13 +63,13 @@ export function gmWatch() {
       ${c?.list ? html`<div class="fine" style="margin-top:8px;font-size:14px">Scratched off the ${c.list} list</div>` : nothing}
     </div>
     <div class="panel switchrow" style="margin-top:12px">
-      <div><b>See everything</b><p class="note">${s.seeAll ? `You can see who the ${g.imposter_count === 2 ? 'imposters are' : 'imposter is'}.` : 'Off: you only see the word.'}</p></div>
-      ${toggle('See everything', s.seeAll, seeEverything)}
+      <div><b>See everything</b><p class="note">${s.seeAll ? `You can see who the ${g.imposter_count === 2 ? 'imposters are' : 'imposter is'}.` : g.game_master_saw ? 'Off: you only see the word.' : 'Off: you only see the word. Turn it on and you lose your vote.'}</p></div>
+      ${toggle('See everything', s.seeAll, (on) => (on && !g.game_master_saw ? ask('seeAll') : seeEverything(on)))}
     </div>
     ${s.seeAll && names ? html`<div class="panel red spread" style="margin-top:10px;align-items:center"><span class="note" style="font-size:15px">${g.imposter_count === 2 ? 'The imposters' : 'The imposter'}</span><span class="display" style="font-size:30px;color:var(--red);text-align:right">${names}</span></div>` : nothing}
     ${voting ? html`
-      <div class="spread" style="margin-top:14px;align-items:baseline"><h2 class="display" style="margin:0;font-size:30px;font-weight:700">Votes coming in</h2><span class="note" role="status">${locked.length} of ${players.length} locked in</span></div>
-      <div class="meter" style="margin-top:10px"><i style="width:${Math.round((locked.length / players.length) * 100)}%"></i></div>
+      <div class="spread" style="margin-top:14px;align-items:baseline"><h2 class="display" style="margin:0;font-size:30px;font-weight:700">Votes coming in</h2><span class="note" role="status">${locked.length} of ${voters.length} locked in</span></div>
+      <div class="meter" style="margin-top:10px"><i style="width:${Math.round((locked.length / voters.length) * 100)}%"></i></div>
       ${g.vote_attempt > 1 ? html`<p class="note bad" style="margin-top:8px">Revote between ${joinNames(players.filter((p) => g.vote_candidates?.includes(p.id)).map((p) => p.name))}</p>`
         : g.vote_number === 2 ? html`<p class="note" style="margin-top:8px">Second vote. ${out?.name} is already out.</p>` : nothing}
       <div class="stack" style="margin-top:12px;gap:8px">
@@ -77,7 +77,7 @@ export function gmWatch() {
           : html`<p class="note">No picks yet.</p>`}
       </div>` : whoStarts(g)}
     <div class="foot">
-      ${voting ? html`<div class="btn off mid">Waiting for everyone to lock in</div>`
+      ${voting ? html`<p class="fine" style="margin-bottom:10px">${voters.some((p) => p.gm) ? 'Your vote is locked in.' : `You've seen the ${g.imposter_count === 2 ? 'imposters' : 'imposter'}, so you're not voting.`}</p><div class="btn off mid">Waiting for everyone to lock in</div>`
         : html`<div class="two">${button('redline mid', 'Word said', () => ask('wordSaid'))}${button('white mid', 'Open the vote', openVote, 'open')}</div>`}
       <p class="fine">Want to play the next game?<br>Turn off game master in the lobby.</p>
       <div class="quiets"><button type="button" class="quiet" @click=${() => ask('stop')}>Stop this game</button></div>

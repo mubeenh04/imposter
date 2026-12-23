@@ -1,6 +1,6 @@
 // The card, and the sheets that open from it. The imposter's screen must look exactly like
 // everyone else's until the card is held, so never put a hint of the role anywhere else.
-import { s, update, game, nameOf, vetoBefore, gotVetoNews, openVote, wordSaid, vetoWord, stopGame } from '../game.js';
+import { s, update, game, ballot, nameOf, vetoBefore, gotVetoNews, openVote, wordSaid, vetoWord, seeEverything, stopGame } from '../game.js';
 import { html, nothing, icons, bar, button, sheet, closeSheet, plural } from '../ui.js';
 
 export const gameLine = (g) => `${s.number ? `Game ${s.number} · ` : ''}${plural(g.players.length, 'player')} · ${plural(g.imposter_count, 'imposter')}`;
@@ -12,9 +12,9 @@ const keyHold = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefa
 window.addEventListener('blur', letGo);
 
 const hiddenFace = html`<span><span class="bars" aria-hidden="true"><i></i><i style="width:72%"></i></span>${icons.finger}<b>Press and hold to see your card</b>Let go and it hides again</span>`;
-const face = (c) => (!c ? html`<span>Getting your card…</span>`
-  : c.role === 'imposter' ? html`<span>The secret<span class="display">You're the imposter</span>No word for you. Listen, then bluff.</span>`
-  : html`<span>The secret<span class=${'display' + (c.word?.length > 24 ? ' long' : '')}>${c.word}</span>One-word clues. Don't say it.</span>`);
+const face = (c) => (!c ? 'Getting your card…'
+  : c.role === 'imposter' ? html`<span class="display">You're the imposter</span>`
+  : html`<span class=${'display' + (c.word?.length > 24 ? ' long' : '')}>${c.word}</span>`);
 
 export const whoStarts = (g) => html`
   <div class="panel pair" style="margin-top:12px">${icons.round}<span><b style="font-size:20px">${nameOf(g.starter_id)} starts</b><span class="note">Clockwise, two laps, one word each.</span></span></div>`;
@@ -28,7 +28,7 @@ export function card() {
     ${veto ? html`<p class="bad" role="status" style="margin-top:6px;font-size:15px">${veto.mine ? 'You' : nameOf(veto.by)} vetoed the last word.</p>` : nothing}
     <div style="flex:none;height:14px"></div>
     <button type="button" class="card" aria-label="Your card. Press and hold to see it." @pointerdown=${hold} @pointerup=${letGo} @pointerleave=${letGo} @pointercancel=${letGo}
-      @keydown=${keyHold} @keyup=${letGo} @contextmenu=${(e) => e.preventDefault()}>${s.held ? html`<span aria-live="assertive" style="padding:0">${face(s.card)}</span>` : hiddenFace}</button>
+      @keydown=${keyHold} @keyup=${letGo} @contextmenu=${(e) => e.preventDefault()}>${s.held ? html`<span aria-live="assertive">${face(s.card)}</span>` : hiddenFace}</button>
     <button type="button" class="btn line small" style="margin-top:10px;font-size:16px;color:var(--text)" @click=${() => ask('veto')}>Don't know it? Veto the word</button>
     ${whoStarts(g)}
     <div class="foot">
@@ -68,6 +68,14 @@ export const noWordSheet = () => sheet('Nothing to veto', html`
 export const vetoNewsSheet = (v) => sheet(`${nameOf(v.by)} vetoed the word`, html`
   <p class="lead">Forget the last one. There's a new word, and the imposter may have changed, so check your card again.</p>
   ${button('red mid', 'See my new card', () => gotVetoNews(v))}`, () => gotVetoNews(v));
+
+export const seeAllSheet = () => {
+  const g = game(), locked = ballot(g).some((v) => v.voter_id === s.me && v.locked_at && v.target_id);
+  return sheet(g.imposter_count === 2 ? 'See the imposters?' : 'See the imposter?', html`
+  <p class="lead">You'll know the answer, so you ${locked ? "won't vote again in this game. The vote you locked in still counts." : "won't get a vote in this game."}</p>
+  ${button('red mid', 'Show me', () => { closeSheet(); seeEverything(true); })}
+  ${button('plain', 'No, let me guess', closeSheet)}`);
+};
 
 export const stopSheet = ({ game }) => sheet('Stop this game?', html`
   <p class="lead">It ends for everyone with no result, and the word stays scratched off.</p>

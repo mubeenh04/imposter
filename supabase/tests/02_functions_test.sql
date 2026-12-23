@@ -374,13 +374,57 @@ begin
   perform t.ok(t.as(2, format('public.list_counts(%L)', t.id('room'))) = before, 'and the list counts still give nothing away');
   r := t.as(1, format('public.my_card(%L)', g.id));
   perform t.ok(r ->> 'role' = 'game_master' and r ->> 'word' = 'Leo''s Tent' and not r ? 'imposters', 'the game master sees only the word');
-  perform t.ok(t.as(1, format('public.my_card(%L, true)', g.id)) -> 'imposters' = to_jsonb(t.imps()), 'and the imposters if they ask');
   perform t.ok(t.as(1, format('public.set_secret(%L, %L)', g.id, 'Second try')) ->> 'status' = 'moved_on', 'the word cannot change after the deal');
   perform t.open();
-  perform t.ok(t.pick(1, t.m(2)) ->> 'code' = '42501', 'the game master does not vote');
+  perform t.ok(t.pick(2, t.m(1)) ->> 'error' like 'You can''t vote for that person%', 'nobody can vote for the game master');
+  perform t.ok(t.pick(1, t.m(1)) ? 'error', 'not even the game master');
+  perform t.ok(t.pick(13, t.m(2)) ->> 'code' = '42501' and t.away(2, 13) ? 'error', 'someone not in the game cannot vote');
   perform t.ok(t.as(1, format('public.stop_game_master(%L)', t.id('room'))) ->> 'status' = 'game_running', 'and stays until the game is over');
   perform t.all_vote((t.imps())[1]);
+  perform t.ok((t.g()).phase = 'voting', 'the vote waits for the game master');
+  perform t.ok(t.pick(1, (t.imps())[1]) ->> 'status' = 'ok' and t.lock(1) ->> 'status' = 'ok', 'the game master votes');
   perform t.ok((t.g()).phase = 'finished' and (t.g()).revealed_word = 'Leo''s Tent', 'then the game runs like any other');
+  perform t.ok((select count(*) = 12 from public.votes where game_id = g.id and locked_at is not null), 'and their vote is on the record');
+  perform t.ok(not (t.g()).game_master_saw, 'seeing only the word costs nothing');
+
+  -- the game master's vote can decide it
+  perform t.deal(1); perform t.as(1, format('public.set_secret(%L, %L)', t.id('game'), 'Second tent')); perform t.open(); g := t.g();
+  for n in 2..12 loop
+    if n < 8 then perform t.pick(n, t.m(case when n = 2 then 9 else 2 end)); else perform t.pick(n, t.m(case when n = 9 then 2 else 9 end)); end if;
+    perform t.lock(n);
+  end loop;
+  perform t.ok((select count(*) filter (where target_id = t.m(2)) = 6 and count(*) filter (where target_id = t.m(9)) = 5 from public.votes where game_id = g.id), 'six votes to five');
+  perform t.pick(1, t.m(9)); perform t.lock(1);
+  perform t.ok((t.g()).vote_attempt = 2 and (t.g()).vote_candidates @> array[t.m(2), t.m(9)], 'the game master''s vote makes it a tie');
+  perform t.all_vote(t.m(9));
+  perform t.ok((t.g()).phase = 'voting' and t.away(2, 1) ->> 'status' = 'ok' and (t.g()).phase = 'finished', 'a game master who left can be marked away');
+
+  -- looking at the imposters costs them their vote
+  perform t.deal(1); perform t.as(1, format('public.set_secret(%L, %L)', t.id('game'), 'Third tent')); g := t.g();
+  perform t.ok(t.as(1, format('public.my_card(%L, true)', g.id)) -> 'imposters' = to_jsonb(t.imps()), 'the game master sees the imposters if they ask');
+  perform t.ok((t.g()).game_master_saw, 'and that is noted');
+  perform t.open();
+  perform t.ok(t.pick(1, t.m(2)) ->> 'code' = '42501' and t.away(2, 1) ? 'error', 'so they get no vote');
+  perform t.all_vote((t.imps())[1]);
+  perform t.ok((t.g()).phase = 'finished', 'and nobody waits for them');
+
+  -- looking halfway through the vote
+  perform t.deal(1); perform t.as(1, format('public.set_secret(%L, %L)', t.id('game'), 'Fourth tent')); perform t.open(); g := t.g();
+  perform t.pick(1, t.m(2)); perform t.all_vote((t.imps())[1]);
+  perform t.ok((t.g()).phase = 'voting', 'still waiting for the game master to lock in');
+  r := t.as(1, format('public.my_card(%L, true)', g.id));
+  perform t.ok(r ? 'imposters' and (t.g()).phase = 'finished' and not exists (select 1 from public.votes where game_id = g.id and voter_id = t.m(1)), 'looking drops their pick and lets the vote finish');
+  perform t.as(1, format('public.my_card(%L, true)', g.id));
+
+  -- looking after locking in
+  perform t.deal(1); perform t.as(1, format('public.set_secret(%L, %L)', t.id('game'), 'Fifth tent')); perform t.open(); g := t.g();
+  perform t.pick(1, t.m(2)); perform t.lock(1); perform t.as(1, format('public.my_card(%L, true)', g.id));
+  perform t.ok((select locked_at is not null and target_id = t.m(2) from public.votes where game_id = g.id and voter_id = t.m(1)), 'a vote already locked in still counts');
+  perform t.ok(t.as(2, format('public.my_card(%L, true)', g.id)) ->> 'role' in ('crew', 'imposter') and t.as(2, format('public.my_card(%L, true)', g.id)) - 'imposters' = t.as(2, format('public.my_card(%L, true)', g.id)), 'and players still cannot ask');
+  perform t.all_vote((t.imps())[1]);
+  perform t.ok((t.g()).phase = 'finished' or (t.g()).vote_attempt = 2, 'then it finishes as usual');
+  perform t.as(1, format('public.abandon_game(%L)', g.id));
+  delete from public.words where list_id = own and text in ('Second tent', 'Third tent', 'Fourth tent', 'Fifth tent');
 
   perform t.deal(1);
   perform t.ok(t.as(1, format('public.check_secret(%L, %L)', t.id('game'), 'leos tent')) ->> 'status' = 'played', 'a word played here before is pointed out');

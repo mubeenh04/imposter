@@ -10,13 +10,13 @@ import { names, inUseSheet } from './screens/names.js';
 import { lobby, renameSheet, outOfWordsSheet } from './screens/lobby.js';
 import { settings } from './screens/settings.js';
 import { addWord } from './screens/add-word.js';
-import { card, waiting, wordSaidSheet, vetoSheet, noWordSheet, vetoNewsSheet, stopSheet } from './screens/card.js';
+import { card, waiting, wordSaidSheet, vetoSheet, noWordSheet, vetoNewsSheet, seeAllSheet, stopSheet } from './screens/card.js';
 import { vote } from './screens/vote.js';
 import { result, steal, stolen } from './screens/result.js';
 import { gmSecret, gmWatch } from './screens/game-master.js';
 
 const roomScreens = { lobby, settings, add: addWord, ready, names, card, waiting, vote, result, steal, stolen, gmSecret, gmWatch };
-const sheets = { inUse: inUseSheet, rename: renameSheet, outOfWords: outOfWordsSheet, wordSaid: wordSaidSheet, veto: vetoSheet, noWord: noWordSheet, stop: stopSheet };
+const sheets = { inUse: inUseSheet, rename: renameSheet, outOfWords: outOfWordsSheet, wordSaid: wordSaidSheet, veto: vetoSheet, noWord: noWordSheet, seeAll: seeAllSheet, stop: stopSheet };
 
 const lost = () => html`
   <main class="screen">

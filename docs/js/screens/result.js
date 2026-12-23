@@ -1,10 +1,10 @@
-import { s, update, game, playersOf, ballot, nameOf, deal, backToLobby, judge, undoJudge, lobby } from '../game.js';
+import { s, update, game, playersOf, votersOf, ballot, nameOf, deal, backToLobby, judge, undoJudge, lobby } from '../game.js';
 import { html, nothing, bar, button, plural, joinNames } from '../ui.js';
 import { voteCount } from './vote.js';
 import { ask } from './card.js';
 
 const number = () => (s.number ? `Game ${s.number}` : 'Game');
-const label = (p) => (p.me ? `${p.name} (you)` : p.name);
+const label = (p) => (p.gm ? `${p.name} (game master)` : p.me ? `${p.name} (you)` : p.name);
 
 // Who won, and why. HOUSE_RULES.md has the table this follows.
 function verdict(g) {
@@ -48,9 +48,10 @@ function whoVoted(g) {
   const title = (r) => (rounds.length === 1 ? 'Who voted for whom'
     : [g.imposter_count === 2 && (r.v === 1 ? 'First vote' : 'Second vote'), r.a > 1 ? 'Revote' : g.imposter_count === 1 && 'First vote'].filter(Boolean).join(' · ') + (r.last ? '' : ' (tie)'));
   return rounds.map((r) => {
+    const voters = votersOf(g, r.votes);
     const got = players.map((p) => ({ p, n: voteCount(r.votes, p.id) }));
-    const none = got.filter((x) => !x.n && r.a === 1 && !outBefore(r).includes(x.p.id)), away = players.filter((p) => r.votes.some((v) => v.voter_id === p.id && !v.target_id));
-    const from = (id) => players.filter((p) => r.votes.some((v) => v.voter_id === p.id && v.target_id === id));
+    const none = got.filter((x) => !x.n && r.a === 1 && !outBefore(r).includes(x.p.id)), away = voters.filter((p) => r.votes.some((v) => v.voter_id === p.id && !v.target_id));
+    const from = (id) => voters.filter((p) => r.votes.some((v) => v.voter_id === p.id && v.target_id === id));
     const chips = (list) => html`<div class="chips">${list.map((p) => html`<span>${label(p)}</span>`)}</div>`;
     return html`<h2 class="big" style="margin:24px 0 10px">${title(r)}</h2>
       ${got.filter((x) => x.n).sort((a, b) => b.n - a.n).map(({ p, n }) => {

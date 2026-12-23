@@ -66,6 +66,12 @@ export function playersOf(g) {
   return g.players.map((p) => ({ ...p, id: p.member_id, name: nameOf(p.member_id), me: p.member_id === s.me }))
     .sort((a, b) => b.me - a.me || order.indexOf(a.id) - order.indexOf(b.id));
 }
+// Who votes: every player, and the game master unless they've looked at who the imposters are.
+export function votersOf(g, votes = ballot(g)) {
+  const id = g.game_master_id, players = playersOf(g);
+  if (!id || (g.game_master_saw && !votes.some((v) => v.voter_id === id))) return players;
+  return [...players, { id, name: nameOf(id), me: id === s.me, gm: true }];
+}
 export const ballot = (g, vote = g.vote_number, attempt = g.vote_attempt) =>
   s.votes.filter((v) => v.vote_number === vote && v.attempt === attempt);
 
@@ -73,7 +79,7 @@ export const ballot = (g, vote = g.vote_number, attempt = g.vote_attempt) =>
 // Which screen a room shows. The game decides; settings and adding words wait for the lobby.
 export function roomScreen() {
   const g = game();
-  if (isLive(g) && isGameMaster(g)) return { awaiting_word: 'gmSecret', steal: 'steal' }[g.phase] || 'gmWatch';
+  if (isLive(g) && isGameMaster(g)) return { awaiting_word: 'gmSecret', voting: g.game_master_saw ? 'gmWatch' : 'vote', steal: 'steal' }[g.phase] || 'gmWatch';
   if (isLive(g) && inGame(g)) return { awaiting_word: 'waiting', clues: 'card', voting: 'vote', steal: 'steal' }[g.phase];
   if (['settings', 'add', 'ready', 'names'].includes(s.route.sub)) return s.route.sub;
   if (g?.phase === 'finished' && (inGame(g) || isGameMaster(g)) && recall('seen') !== g.id
@@ -337,10 +343,12 @@ export const rename = (f) => act('rename', async () => {
   s.sheet = null; await refresh('members');
 });
 export const setGameMaster = (on) => act('gm', async () => {
-  const r = await call(on ? 'become_game_master' : 'stop_game_master', { p_room: s.room.id });
-  if (r.status === 'taken') toast('Someone else just became the game master.');
-  if (r.status === 'game_running') toast('A game is on. Change this once it ends.');
-  await refresh('members');
+  mine().is_game_master = on; update();      // the switch moves at once, so nobody taps it twice
+  try {
+    const r = await call(on ? 'become_game_master' : 'stop_game_master', { p_room: s.room.id });
+    if (r.status === 'taken') toast('Someone else just became the game master.');
+    if (r.status === 'game_running') toast('A game is on. Change this once it ends.');
+  } finally { await refresh('members'); }
 });
 export const setSteal = (on) => act('steal', async () => { await call('set_steal', { p_room: s.room.id, p_on: on }); await refresh('room'); });
 
@@ -391,7 +399,11 @@ export const setSecret = (text) => act('secret', async () => {
   if (r.status === 'empty') return toast('It needs at least one letter or number.');
   await refresh('game');
 });
-export const seeEverything = (on) => act('see', async () => { s.seeAll = on; await loadCard(game()); });
+export const seeEverything = (on) => act('see', async () => {
+  s.seeAll = on;
+  await loadCard(game());
+  await refresh('game', 'votes');             // looking costs the game master their vote
+});
 
 // Picks show on this phone at once. The saves go in order, and the last one counts.
 let picking = 0, picks = Promise.resolve();

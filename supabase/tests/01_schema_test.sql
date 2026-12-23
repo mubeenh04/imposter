@@ -93,9 +93,9 @@ end $$;
 
 do $$ begin
   insert into public.votes (game_id, vote_number, attempt, voter_id, target_id)
-    values ('f0000000-0000-0000-0000-000000000001', 1, 1, 'c0000000-0000-0000-0000-000000000005', 'c0000000-0000-0000-0000-000000000002');
-  raise notice 'FAIL: someone outside the game voted';
-exception when foreign_key_violation then raise notice 'PASS: only players in the game can vote';
+    values ('f0000000-0000-0000-0000-000000000001', 1, 1, 'c0000000-0000-0000-0000-000000000004', 'c0000000-0000-0000-0000-000000000005');
+  raise notice 'FAIL: a vote for someone outside the game';
+exception when foreign_key_violation then raise notice 'PASS: only players in the game can be voted for';
 end $$;
 
 do $$ begin
